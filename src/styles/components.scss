@@ -403,14 +403,6 @@ body[data-theme="light"] .btn-outline-danger {
   opacity: 0.85;
 }
 
-.form-control:focus,
-.form-select:focus {
-  border-color: var(--talalm-primary-bright);
-  background-color: var(--talalm-surface-lowest);
-  color: var(--talalm-text-strong);
-  box-shadow: inset 0 -2px 0 var(--talalm-primary) !important;
-}
-
 .form-text {
   color: var(--talalm-text-muted);
 }
@@ -1924,8 +1916,9 @@ body[data-theme="light"] .btn-close {
 .form-control:focus,
 .form-select:focus {
   background: var(--talalm-surface-lowest);
-  border-color: var(--talalm-primary-bright);
-  box-shadow: none;
+  border-color: var(--talalm-primary);
+  outline: 1px solid var(--talalm-primary);
+  outline-offset: 0;
   color: var(--talalm-text-strong);
 }
 

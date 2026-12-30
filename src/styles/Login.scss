@@ -110,7 +110,7 @@
     display: block;
   }
 
-  :focus-visible {
+  :focus-visible:where(:not(.form-control)) {
     outline: 2px solid var(--talalm-primary-bright);
     outline-offset: 2px;
   }
