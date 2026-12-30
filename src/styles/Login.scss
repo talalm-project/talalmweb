@@ -10,196 +10,158 @@
   color: var(--talalm-text);
 }
 
+.login-screen {
+  position: relative;
+  padding: 2rem 1rem;
+  min-height: 100svh;
+  background-image:
+    radial-gradient(circle, color-mix(in srgb, var(--talalm-border-strong) 24%, transparent) 0.8px, transparent 1px),
+    radial-gradient(ellipse at center, color-mix(in srgb, var(--talalm-primary) 10%, transparent), transparent 72%);
+  background-size: 24px 24px, cover;
+}
+
+.login-wave {
+  position: absolute;
+  width: 100%;
+  height: min(65vh, 38rem);
+  fill: none;
+  stroke: var(--talalm-primary);
+  stroke-width: 0.85;
+  opacity: 0.48;
+  mask-image: linear-gradient(to right, black, transparent 42% 58%, black);
+  pointer-events: none;
+}
+
 .login-shell {
-  display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(340px, 420px);
-  width: min(100%, 1080px);
-  min-height: 620px;
-  border: 1px solid var(--talalm-border);
-  background: var(--talalm-surface-lowest);
+  position: relative;
+  width: min(100%, 26rem);
 }
 
-.login-banner {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 2rem;
-  padding: clamp(2rem, 5vw, 4.5rem);
-  background:
-    linear-gradient(135deg, rgba($talalm-primary, 0.18), transparent 42%),
-    linear-gradient(180deg, var(--talalm-surface-low), var(--talalm-surface-lowest));
-  border-right: 1px solid var(--talalm-border);
-}
-
-.login-brand-mark {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 3.25rem;
-  height: 3.25rem;
-  border: 1px solid var(--talalm-border-strong);
-  background: var(--talalm-surface);
-  color: var(--talalm-primary-bright);
-  font-size: 1.4rem;
-}
-
-.login-eyebrow {
-  margin: 0 0 0.75rem;
-  color: var(--talalm-secondary);
-  font-family: $font-body;
-  font-size: 0.74rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  line-height: 1.2;
-  text-transform: uppercase;
-}
-
-.login-banner-title {
-  margin: 0;
+.login-brand {
+  gap: 0.65rem;
+  margin-bottom: 1.75rem;
   color: var(--talalm-text-strong);
-  font-family: $font-heading;
-  font-size: clamp(3rem, 7vw, 6rem);
-  font-weight: 800;
-  letter-spacing: 0;
-  line-height: 0.92;
-}
+  font: 800 2rem/1.2 $font-heading;
+  letter-spacing: -0.045em;
 
-.login-banner-copy {
-  max-width: 35rem;
-  margin: 1.5rem 0 0;
-  color: var(--talalm-text);
-  font-size: 1.05rem;
-  line-height: 1.7;
-}
-
-.login-feature-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.75rem;
-}
-
-.login-feature {
-  display: flex;
-  min-height: 6rem;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding: 1rem;
-  border: 1px solid var(--talalm-border);
-  background: rgba($talalm-surface-high, 0.72);
-  color: var(--talalm-text-strong);
-  font-size: 0.86rem;
-  font-weight: 600;
-  line-height: 1.35;
-}
-
-.login-feature svg {
-  color: var(--talalm-primary-bright);
-  font-size: 1rem;
+  svg {
+    color: var(--talalm-primary);
+  }
 }
 
 .login-form {
-  width: 100%;
-  max-width: none;
-  border: 0;
-  background: var(--talalm-surface);
-}
+  background: var(--talalm-surface-low);
+  border: 1px solid var(--talalm-border);
+  border-radius: 1rem;
+  padding: clamp(1.4rem, 5vw, 2.25rem);
+  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.12);
 
-.login-form .card-body {
-  display: flex;
-  min-height: 100%;
-  flex-direction: column;
-  justify-content: center;
-  padding: clamp(2rem, 4vw, 3rem);
-}
+  h1 {
+    font: 700 1.875rem/1.2 $font-heading;
+    letter-spacing: -0.035em;
+    color: var(--talalm-text-strong);
+    margin-bottom: 0.35rem;
+  }
 
-.login-form-header {
-  margin-bottom: 2rem;
-}
+  p {
+    font-size: 0.9375rem;
+    color: var(--talalm-text-muted);
+    margin-bottom: 1.75rem;
+  }
 
-.login-title {
-  margin: 0;
-  color: var(--talalm-text-strong);
-  font-family: $font-heading;
-  font-size: 2.2rem;
-  font-weight: 700;
-  line-height: 1;
+  label {
+    font-size: 0.875rem;
+    font-weight: 500;
+    text-transform: none;
+    letter-spacing: normal;
+  }
+
+  [role="alert"] + label {
+    margin-top: 1.25rem;
+  }
+
+  .form-control, .login-submit {
+    min-height: 3rem;
+    border-radius: 0.5rem !important;
+    font-size: 1rem;
+  }
+
+  .form-control {
+    padding-inline: 2.75rem 1rem;
+    background-image: none;
+
+    &[name="password"] {
+      padding-right: 3rem;
+    }
+
+    &::placeholder {
+      color: var(--talalm-text-muted);
+      opacity: 1;
+      font-size: 0.9rem;
+    }
+  }
+
+  .login-submit {
+    margin-top: 1.75rem;
+    font-weight: 600;
+  }
+
+  .invalid-feedback {
+    display: block;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--talalm-primary-bright);
+    outline-offset: 2px;
+  }
 }
 
 .login-field {
-  margin-bottom: 1rem;
+  position: relative;
+  color: var(--talalm-text-muted);
+
+  > svg {
+    position: absolute;
+    top: 50%;
+    left: 1rem;
+    transform: translateY(-50%);
+    pointer-events: none;
+  }
 }
 
-.login-field label {
-  display: block;
-  margin-bottom: 0.5rem;
-  color: var(--talalm-text-strong);
-  font-weight: 700;
-}
+.login-reveal {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 3rem;
+  background: transparent;
+  border: 0;
+  border-radius: 0.5rem;
+  color: inherit;
+  transition: color 160ms ease;
 
-.login-field input {
-  width: 100%;
-}
-
-.login-submit {
-  width: 100%;
-  min-height: 3rem;
-  margin-top: 0.5rem;
+  &:hover {
+    color: var(--talalm-primary-bright);
+  }
 }
 
 .login-api-base {
   margin-top: 1.5rem;
-  padding-top: 1rem;
-  border-top: 1px solid var(--talalm-border);
   color: var(--talalm-text-muted);
-  font-family: $font-mono;
-  font-size: 0.72rem;
+  text-align: center;
+  font: 0.75rem/1.5 $font-mono;
   overflow-wrap: anywhere;
 }
 
-body[data-theme="light"] .login-banner {
-  background:
-    linear-gradient(135deg, rgba($talalm-primary, 0.12), transparent 42%),
-    linear-gradient(180deg, var(--talalm-surface-low), var(--talalm-surface-lowest));
-}
+body[data-theme="light"] .login-form {
+  background: var(--talalm-surface);
 
-body[data-theme="light"] .login-feature {
-  background: rgba(#ffffff, 0.74);
-}
-
-@media (max-width: 880px) {
-  .auth-screen {
-    align-items: stretch;
-    padding: 1rem;
-  }
-
-  .login-shell {
-    grid-template-columns: 1fr;
-    min-height: 0;
-  }
-
-  .login-banner {
-    border-right: 0;
-    border-bottom: 1px solid var(--talalm-border);
-  }
-
-  .login-feature-grid {
-    grid-template-columns: 1fr;
+  .invalid-feedback {
+    color: #aa2436;
   }
 }
 
-@media (max-width: 520px) {
-  .auth-screen {
-    padding: 0;
-  }
-
-  .login-shell {
-    min-height: 100vh;
-    border: 0;
-  }
-
-  .login-banner,
-  .login-form .card-body {
-    padding: 1.5rem;
+@media (max-width: 30rem) {
+  .login-wave {
+    display: none;
   }
 }

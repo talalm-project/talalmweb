@@ -20,7 +20,7 @@ before(async () => {
   await page.locator(".login-form input").first().fill(process.env.TEST_EMAIL || "admin@example.com");
   await page.locator("input[type=password]").fill(process.env.TEST_PASSWORD || "password");
   const login = page.waitForResponse(r => r.url() === api + "/login" && r.request().method() === "POST");
-  await page.locator(".login-form button").click();
+  await page.locator(".login-form button[type=submit]").click();
   const { token } = await (await login).json();
   await page.waitForURL(/dashboard/);
   headers = { Authorization: "Bearer " + token };
