@@ -23,11 +23,6 @@ import { statusToLabel } from "./helpers/AppHelper";
 import { destroySession } from "./services/AuthService";
 import DashboardService from "./services/DashboardService";
 
-const metadataFor = (connector) => {
-  const metadata = connector?.data?.metadata;
-  return metadata && typeof metadata === "object" ? metadata : {};
-};
-
 const formatNumber = (value) => {
   return Number(value || 0).toLocaleString();
 };
@@ -38,14 +33,6 @@ const formatTokens = (value) => {
   }
 
   return formatNumber(value);
-};
-
-const formatConfiguredNumber = (value, suffix = "") => {
-  if (value === null || value === undefined || value === "") {
-    return "n/a";
-  }
-
-  return `${formatNumber(value)}${suffix}`;
 };
 
 const formatByteSize = (value) => {
@@ -68,8 +55,6 @@ const emptyDashboard = {
   summary: {
     notebooks_count: 0,
     active_notebooks_count: 0,
-    connectors_count: 0,
-    local_connectors_count: 0,
     active_files_count: 0,
     queued_files_count: 0,
     failed_files_count: 0,
@@ -78,7 +63,7 @@ const emptyDashboard = {
     needs_attention_count: 0
   },
   notebooks: [],
-  connectors: [],
+  model_settings: { configured: false },
   attention_files: []
 };
 
@@ -181,9 +166,9 @@ const Dashboard = () => {
             <FontAwesomeIcon icon={faRotate} spin={isRefreshing} />
             <span>{isRefreshing ? "Refreshing" : "Refresh"}</span>
           </button>,
-          <Link className="btn btn-outline-primary d-inline-flex align-items-center gap-2" key="new-connector" to="/connectors/new">
+          <Link className="btn btn-outline-primary d-inline-flex align-items-center gap-2" key="model-settings" to="/settings">
             <FontAwesomeIcon icon={faServer} />
-            <span>Connector</span>
+            <span>Model Settings</span>
           </Link>,
           <Link className="btn btn-primary d-inline-flex align-items-center gap-2" key="new-notebook" to="/notebooks">
             <FontAwesomeIcon icon={faPlus} />
@@ -254,9 +239,9 @@ const Dashboard = () => {
               <div className="talalm-panel talalm-stat-card">
                 <div className="d-flex justify-content-between align-items-start">
                   <div>
-                    <p className="talalm-stat-label">Connectors</p>
-                    <h2 className="talalm-stat-value">{formatNumber(summary.connectors_count)}</h2>
-                    <p className="mb-0 talalm-muted small">{summary.local_connectors_count} local</p>
+                    <p className="talalm-stat-label">Global Models</p>
+                    <h2 className="talalm-stat-value">{dashboard.model_settings.configured ? "Ready" : "Setup"}</h2>
+                    <p className="mb-0 talalm-muted small">Shared across all modules</p>
                   </div>
                   <span className="badge talalm-badge-icon text-bg-info">
                     <FontAwesomeIcon icon={faServer} />
@@ -281,7 +266,7 @@ const Dashboard = () => {
                     <thead className="table-light">
                       <tr>
                         <th>Notebook</th>
-                        <th>Connector</th>
+                        <th>Generation model</th>
                         <th>Files</th>
                         <th>Status</th>
                         <th className="text-center">Action</th>
@@ -295,11 +280,11 @@ const Dashboard = () => {
                               <td>
                                 <div className="fw-semibold text-break">{row.notebook.title}</div>
                                 <div className="talalm-muted small">
-                                  {row.notebook.embedding_config_id ? "Embedding config ready" : "Embedding config pending"}
+                                  {`Retrieval: ${row.notebook.embedding_readiness}`}
                                 </div>
                               </td>
                               <td>
-                                <div>{row.connector?.name || "Missing connector"}</div>
+                                <div>{dashboard.model_settings.generation?.name || "Configure models in Settings"}</div>
                               </td>
                               <td>
                                 <div className="d-flex flex-wrap gap-2">
@@ -365,59 +350,17 @@ const Dashboard = () => {
                 title={(
                   <div className="d-flex align-items-center gap-2">
                     <FontAwesomeIcon icon={faDatabase} />
-                    <span>Connector Capacity</span>
+                    <span>Global Model Capacity</span>
                   </div>
                 )}
               >
-                <div className="table-responsive">
-                  <table className="table table-sm align-middle mb-0">
-                    <thead className="table-light">
-                      <tr>
-                        <th>Connector</th>
-                        <th>Inference</th>
-                        <th>Embeddings</th>
-                        <th>Chunking</th>
-                        <th>Use</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {dashboard.connectors.length > 0 ? (
-                        dashboard.connectors.map((row) => {
-                          const metadata = metadataFor(row.connector);
-                          const inference = metadata.inference || {};
-                          const embeddings = metadata.embeddings || {};
-                          const chunking = embeddings.chunking || {};
-                          return (
-                            <tr key={row.connector.id}>
-                              <td>
-                                <div className="fw-semibold text-break">{row.connector.name}</div>
-                              </td>
-                              <td>
-                                <div>{inference.model?.name || row.connector.name}</div>
-                                <div className="talalm-muted small">{formatTokens(inference.limits?.context_window_tokens)} ctx tokens</div>
-                              </td>
-                              <td>
-                                <div>{embeddings.model?.name || row.connector.embedding_name || "Not configured"}</div>
-                                <div className="talalm-muted small">{embeddings.model?.embedding_size || "n/a"} dimensions</div>
-                              </td>
-                              <td>
-                                <div>{formatConfiguredNumber(chunking.chunk_size, " chars")}</div>
-                                <div className="talalm-muted small">{formatConfiguredNumber(chunking.chunk_overlap)} overlap</div>
-                              </td>
-                              <td>{formatNumber(row.notebooks_count)} notebooks</td>
-                            </tr>
-                          );
-                        })
-                      ) : (
-                        <tr>
-                          <td className="text-center text-muted py-4" colSpan="5">
-                            No connectors found.
-                          </td>
-                        </tr>
-                      )}
-                    </tbody>
-                  </table>
-                </div>
+                <dl className="row mb-0">
+                  <dt className="col-sm-5">Generation</dt><dd className="col-sm-7">{dashboard.model_settings.generation?.name || "Not configured"}</dd>
+                  <dt className="col-sm-5">Context window</dt><dd className="col-sm-7">{formatTokens(dashboard.model_settings.generation?.limits?.context_window_tokens)} tokens</dd>
+                  <dt className="col-sm-5">Embeddings</dt><dd className="col-sm-7">{dashboard.model_settings.embedding?.name || "Not configured"}</dd>
+                  <dt className="col-sm-5">Dimensions</dt><dd className="col-sm-7">{dashboard.model_settings.embedding?.dimensions || "n/a"}</dd>
+                </dl>
+                {!dashboard.model_settings.configured && <p className="mb-0">An administrator must configure endpoints in Settings before AI features are available.</p>}
               </AdminContent>
             </div>
 

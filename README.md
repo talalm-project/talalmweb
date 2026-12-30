@@ -15,49 +15,37 @@ The web frontend for TalaLM
 
 ## Setup
 
-1. Install all packages
+Start the Rails API and worker from the parent workspace. For a separate web development process, run the following in this directory with Node 24.
 
-```bash
-npm install
-```
-
-2. Copy `.env.dist` to `.env` and change values accordingly.
-
-* `API_BASE_URL`: Backend server
-* `TOKEN_KEY_BEARER`: Key for token (makes use of `localStorage`)
-* `CURRENT_USER`: Key for the logged in user
-
-3. (optional) Run the mock server
-
-```bash
-npm run mock-server
-```
-
-4. Run the application server
-
-```bash
+```sh
+npm ci
+test -f .env || cp .env.dist .env
 npm run start
 ```
 
-## Routing
+Open http://localhost:8000. The dev server listens on all interfaces for Docker Compose. To restrict it to the local machine or change the port, run `HOST=127.0.0.1 PORT=8080 npm run dev`.
 
-Public routes live in `src/js/App.js` and render without authentication. The default public page is the login screen at `/`, and `/login` renders the same screen. Authenticated routes render inside the sidebar layout once a session exists.
+Both modes require `API_BASE_URL`, `API_VERSION`, `TOKEN_BEARER` and `CURRENT_USER` in the environment or `.env`. These values are compiled into browser code, so keep secrets out of them. The default API URL is http://localhost:3000. Restart the dev server after changing the environment or HTML template.
 
-## Connectors
+## Build commands
 
-The authenticated connector screens let users create, list, view, and edit
-model connectors backed by the API `/connectors` endpoints.
+| Command | Behavior |
+| --- | --- |
+| `npm start` or `npm run dev` | Serve `build/dev/` with source maps and reload the browser after JS or SCSS changes. |
+| `npm run watch` | Rebuild `build/dev/` with source maps for a separate static server. |
+| `npm run build` | Generate minified bundles and hashed assets in `build/production/` without source maps. |
 
-The connector detail page includes a `Test Connector` panel. It behaves like a
-scrollable chat interface and sends prompts to:
+Deploy the contents of `build/production/` at the site root. The Docker image copies this directory into nginx. Each production build replaces its assets directory. Old bundles in `public/assets/` and `public/index.html` are no longer used.
 
-```text
-POST /connectors/:id/infer
-```
+## Settings and routing
 
-The chat panel sends conversation history as chat messages and renders assistant
-responses with Markdown via `react-markdown`. This matches the backend default
-inference system prompt, which asks models to answer in Markdown.
+The application uses hash routing. Sign in and open Settings to configure the inference and embedding services independently. Each administrator can save and test the global endpoints. Old connector and local model links redirect to Settings. Changing embedding parameters requires confirmation when files need reindexing. The worker must be running to finish reindexing and compile papers.
+
+## Browser regressions
+
+Run `npm run test:workspace` with a local development stack running. This uses Playwright Core with an existing Chromium installation. Set CHROMIUM_PATH to the browser executable if chromium is outside PATH. The default web and API addresses are http://localhost:8000 and http://localhost:3000. Override WEB_URL and API_BASE_URL together to match the running build. TEST_EMAIL and TEST_PASSWORD default to the local development seed credentials.
+
+The tests create temporary notebooks and papers and remove them after each case. They exercise real login, file access and autosave, simulate a provider timeout and reindex failure, and delay a paper read to test out-of-order responses. No configured provider is required.
 
 ## Clone for a new project
 

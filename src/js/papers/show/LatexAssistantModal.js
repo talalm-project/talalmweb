@@ -160,7 +160,6 @@ const LatexAssistantModal = ({ onAuthError, paperId, show, onClose }) => {
 
     PaperService.runLatexSupportInference(paperId, {
       user_prompt: promptWithSessionHistory(trimmedPrompt, chatMessages),
-      connector_id: selectedNotebook.connector_id,
       notebook_id: selectedNotebook.id,
       notebook_file_ids: selectedFileIds,
       notebook_note_ids: selectedNoteIds
@@ -184,6 +183,7 @@ const LatexAssistantModal = ({ onAuthError, paperId, show, onClose }) => {
           return;
         }
 
+        setChatMessages(current => current.filter(message => message.id !== userMessage.id));
         const errors = error.response?.data || {};
         setErrorMessage(errorMessageFor(errors) || "Unable to generate LaTeX.");
       })

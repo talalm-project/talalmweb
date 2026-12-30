@@ -8,7 +8,6 @@ import PageHeader from "../commons/PageHeader";
 import { getInputClassName, renderInputErrors } from "../helpers/AppHelper";
 import { destroySession } from "../services/AuthService";
 import ConnectorService from "../services/ConnectorService";
-import { fetchLocalModels } from "../services/SystemService";
 
 const DEFAULT_CONTEXT_WINDOW_MIN = 512;
 const DEFAULT_CONTEXT_WINDOW_MAX = 4096;
@@ -23,7 +22,7 @@ const ConnectorsForm = () => {
     embedding_name: "",
     data: {}
   });
-  const [localModels, setLocalModels] = useState([]);
+  const localModels = [];
   const [selectedLocalModelPath, setSelectedLocalModelPath] = useState("");
   const [selectedEmbeddingModelPath, setSelectedEmbeddingModelPath] = useState("");
   const [errors, setErrors] = useState({});
@@ -68,8 +67,8 @@ const ConnectorsForm = () => {
     return false;
   };
 
-  const applyLocalModel = (path, models = localModels) => {
-    const localModel = models.find((model) => model.path === path);
+  const applyLocalModel = (path) => {
+    const localModel = localModels.find((model) => model.path === path);
 
     setSelectedLocalModelPath(path);
     setFormValues((currentValues) => ({
@@ -86,8 +85,8 @@ const ConnectorsForm = () => {
     }));
   };
 
-  const applyEmbeddingModel = (path, models = localModels) => {
-    const embeddingModel = models.find((model) => model.path === path);
+  const applyEmbeddingModel = (path) => {
+    const embeddingModel = localModels.find((model) => model.path === path);
 
     setSelectedEmbeddingModelPath(path);
     setFormValues((currentValues) => ({
@@ -101,16 +100,13 @@ const ConnectorsForm = () => {
     setIsBootstrapping(true);
     setPageError("");
 
-    const requests = [fetchLocalModels()];
-    if (isEditing) {
-      requests.push(ConnectorService.fetchConnector(id));
+    if (!isEditing) {
+      setIsBootstrapping(false);
+      return;
     }
 
-    Promise.all(requests)
-      .then(([localModelsResponse, connectorResponse]) => {
-        const models = localModelsResponse.data || [];
-        setLocalModels(models);
-
+    ConnectorService.fetchConnector(id)
+      .then((connectorResponse) => {
         if (!connectorResponse) {
           return;
         }
@@ -126,8 +122,8 @@ const ConnectorsForm = () => {
           data: connector.data || {}
         }));
 
-        const localModel = models.find((model) => model.path === connector.local_file_path);
-        const embeddingModel = models.find((model) => model.path === connector.embedding_local_file_path);
+        const localModel = localModels.find((model) => model.path === connector.local_file_path);
+        const embeddingModel = localModels.find((model) => model.path === connector.embedding_local_file_path);
         setSelectedLocalModelPath(localModel?.path || "");
         setSelectedEmbeddingModelPath(embeddingModel?.path || "");
       })

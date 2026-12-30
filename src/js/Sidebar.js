@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { 
   faBars
@@ -8,7 +8,14 @@ import { getCurrentUser } from "./services/AuthService";
 import { getNavigationSections } from "./navigationServices";
 
 export default Sidebar = () => {
-  const [isOpen, setIsOpen] = useState(true);
+  const [isOpen, setIsOpen] = useState(() => !window.matchMedia("(max-width: 767.98px)").matches);
+
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 767.98px)");
+    const resize = () => setIsOpen(!media.matches);
+    media.addEventListener("change", resize);
+    return () => media.removeEventListener("change", resize);
+  }, []);
 
   const navigate = useNavigate();
   const location = useLocation();

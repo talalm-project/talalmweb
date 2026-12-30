@@ -8,6 +8,7 @@ const positiveNumber = (value) => {
 
 export const connectorContextWindow = (connector) => {
   return (
+    positiveNumber(connector?.generation?.limits?.context_window_tokens) ||
     positiveNumber(connector?.data?.metadata?.inference?.limits?.context_window_tokens) ||
     positiveNumber(connector?.data?.metadata?.inference?.model_options?.n_ctx) ||
     positiveNumber(connector?.data?.model_options?.n_ctx) ||

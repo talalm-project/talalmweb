@@ -3,7 +3,7 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
 export const POLLED_NOTEBOOK_FILE_STATUSES = ["pending", "uploading", "processing"];
-export const DELETABLE_NOTEBOOK_FILE_STATUSES = ["pending", "active"];
+export const DELETABLE_NOTEBOOK_FILE_STATUSES = ["pending", "active", "failed"];
 export const RETRIEVAL_K_MIN = 1;
 export const RETRIEVAL_K_MAX = 500;
 export const RETRIEVAL_K_DEFAULT = 5;
@@ -139,5 +139,5 @@ export const normalizedRetrievalK = (value) => {
     return RETRIEVAL_K_DEFAULT;
   }
 
-  return Math.min(RETRIEVAL_K_MAX, Math.max(RETRIEVAL_K_MIN, numericValue));
+  return Math.min(RETRIEVAL_K_MAX, Math.max(RETRIEVAL_K_MIN, Math.trunc(numericValue)));
 };

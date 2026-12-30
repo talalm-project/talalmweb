@@ -82,10 +82,11 @@ const NotebooksShow = () => {
   const [errorMessage, setErrorMessage] = useState("");
   const [filesErrorMessage, setFilesErrorMessage] = useState("");
   const [notesErrorMessage, setNotesErrorMessage] = useState("");
+  const fileRequestRef = useRef(0);
   const chatLogRef = useRef(null);
   const navigate = useNavigate();
   const { id } = useParams();
-  const promptContextUsage = contextWindowUsage(notebook?.connector, chatMessages, prompt, renderResponse);
+  const promptContextUsage = contextWindowUsage(notebook?.model_settings, chatMessages, prompt, renderResponse);
 
   const loadNotebook = () => {
     setIsLoading(true);
@@ -110,28 +111,20 @@ const NotebooksShow = () => {
   };
 
   const loadNotebookFiles = ({ silent = false } = {}) => {
-    if (!silent) {
-      setIsFilesLoading(true);
-    }
-
-    NotebookService.fetchNotebookFiles(id)
-      .then((response) => {
-        setNotebookFiles(response.data.records || []);
+    const requestId = ++fileRequestRef.current;
+    if (!silent) setIsFilesLoading(true);
+    return NotebookService.fetchNotebookFiles(id)
+      .then(({ data }) => {
+        if (fileRequestRef.current !== requestId) return;
+        setNotebookFiles(data.records || []);
         setFilesErrorMessage("");
       })
       .catch((error) => {
-        if ([401, 403].includes(error.response?.status)) {
-          destroySession();
-          navigate("/login");
-          return;
-        }
-
+        if (fileRequestRef.current !== requestId || handleAuthError(error)) return;
         setFilesErrorMessage(error.response?.data?.message || "Unable to load notebook files.");
       })
       .finally(() => {
-        if (!silent) {
-          setIsFilesLoading(false);
-        }
+        if (fileRequestRef.current === requestId) setIsFilesLoading(false);
       });
   };
 
@@ -180,9 +173,8 @@ const NotebooksShow = () => {
   }, [id]);
 
   useEffect(() => {
-    const fileIds = new Set(notebookFiles.map((notebookFile) => {
-      return notebookFile.id;
-    }));
+    const fileIds = new Set(notebookFiles.filter(file => file.status !== "failed").map(file => file.id));
+    if (!fileIds.size) setManualRetrieval(false);
     setManualRetrievalFileIds((currentIds) => {
       return currentIds.filter((fileId) => {
         return fileIds.has(fileId);
@@ -190,22 +182,36 @@ const NotebooksShow = () => {
     });
   }, [notebookFiles]);
 
+  // A reindex from another screen can change a previously active file.
   useEffect(() => {
-    const shouldPollFiles = notebookFiles.some((notebookFile) => {
-      return POLLED_NOTEBOOK_FILE_STATUSES.includes(notebookFile.status);
-    });
-    if (!shouldPollFiles) {
-      return undefined;
-    }
-
-    const intervalId = window.setInterval(() => {
-      loadNotebookFiles({ silent: true });
-    }, 5000);
-
-    return () => {
-      window.clearInterval(intervalId);
+    if (!notebook) return;
+    let cancelled = false;
+    let timer;
+    const refresh = async () => {
+      try {
+        const { data } = await NotebookService.fetchNotebook(id);
+        if (cancelled) return;
+        const refreshFiles = data.embedding_config_id !== notebook.embedding_config_id ||
+          data.embedding_readiness !== notebook.embedding_readiness ||
+          data.files_count !== notebookFiles.length ||
+          notebookFiles.some(file => POLLED_NOTEBOOK_FILE_STATUSES.includes(file.status));
+        if (refreshFiles) await loadNotebookFiles({ silent: true });
+        if (!cancelled) setNotebook(data);
+      } catch (error) {
+        if (cancelled || handleAuthError(error)) return;
+        if (error.response?.status === 404) {
+          setErrorMessage("This notebook is no longer available.");
+          return;
+        }
+      }
+      if (!cancelled) timer = window.setTimeout(refresh, 5000);
     };
-  }, [id, notebookFiles]);
+    timer = window.setTimeout(refresh, 5000);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [id, notebook, notebookFiles]);
 
   useEffect(() => {
     if (chatLogRef.current) {
@@ -678,7 +684,11 @@ const NotebooksShow = () => {
           return;
         }
 
-        setChatError(error.response?.data?.message || "Unable to chat with notebook.");
+        setChatMessages(current => current.filter(message => message !== userMessage));
+        setPrompt(trimmedPrompt);
+        const errors = error.response?.data;
+        setChatError(errors?.message || errors?.model_settings?.join(" ") || errors?.prompt?.join(" ") ||
+          errors?.document_ids?.join(" ") || errors?.file?.join(" ") || "Unable to chat with notebook.");
       })
       .finally(() => {
         setIsInferring(false);
@@ -776,7 +786,7 @@ const NotebooksShow = () => {
             loadNotebook();
           }}
           onReindexError={(error) => {
-            setFilesErrorMessage(error.response?.data?.message || "Unable to reindex notebook files.");
+            setFilesErrorMessage(error.response?.data?.embedding?.join(" ") || error.response?.data?.message || "Unable to reindex notebook files.");
           }}
         />
 

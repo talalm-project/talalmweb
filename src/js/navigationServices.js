@@ -3,8 +3,6 @@ import {
   faGears,
   faBook,
   faFileLines,
-  faMicrochip,
-  faPlug,
   faStethoscope,
   faUsers
 } from "@fortawesome/free-solid-svg-icons";
@@ -48,15 +46,6 @@ export const navigationServices = [
     keywords: ["latex", "writing", "papers", "tex"]
   },
   {
-    id: "connectors",
-    label: "Connectors",
-    description: "Browse model connectors and filter by name or connection type.",
-    path: "/connectors",
-    icon: faPlug,
-    section: "main",
-    keywords: ["models", "local", "providers"]
-  },
-  {
     id: "doctor",
     label: "Doctor",
     description: "Review sanitized backend configuration and environment wiring.",
@@ -67,19 +56,9 @@ export const navigationServices = [
     keywords: ["system", "configuration", "environment", "storage", "database"]
   },
   {
-    id: "local-models",
-    label: "Local Models",
-    description: "Review GGUF models available on the backend file system.",
-    path: "/local-models",
-    icon: faMicrochip,
-    section: "admin",
-    adminOnly: true,
-    keywords: ["models", "gguf", "manifest", "local"]
-  },
-  {
     id: "settings",
     label: "Settings",
-    description: "Adjust admin preferences, access controls, and platform configuration.",
+    description: "Manage global generation and embedding models, and change your password.",
     path: "/settings",
     icon: faGears,
     section: "main",

@@ -1,146 +1,122 @@
-import esbuild from 'esbuild';
-import {sassPlugin} from 'esbuild-sass-plugin';
-import postcss from 'postcss';
-import autoprefixer from 'autoprefixer';
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { relative, sep } from "node:path";
+import { parseArgs } from "node:util";
+import esbuild from "esbuild";
+import { sassPlugin } from "esbuild-sass-plugin";
+import postcss from "postcss";
+import autoprefixer from "autoprefixer";
 import "dotenv/config";
-import fs from 'fs';
 
-const port = 8000;
-const args = process.argv.slice(2);
-const watch = args.includes("--watch");
-const dev = args.includes("--dev");
-
-const watchPlugin = {
-  name: 'watch-plugin',
-  setup(build) {
-    build.onStart(() => {
-      console.log(`Build starting: ${new Date(Date.now()).toLocaleString()}`);
-    });
-
-    build.onEnd((result) => {
-      if(result.errors.length > 0) {
-        console.log(`Build finished, with errors ${new Date(Date.now()).toLocaleString()}`);
-        console.log(result.errors);
-      } else {
-        console.log(`Build finished successfully: ${new Date(Date.now()).toLocaleString()}`)
-      }
-    });
+const { values: { dev, watch } } = parseArgs({
+  options: {
+    dev: { type: "boolean" },
+    watch: { type: "boolean" }
   }
+});
+const development = Boolean(dev || watch);
+const output = development ? "build/dev" : "build/production";
+const script = "src/index.js";
+const styles = "src/styles/index.scss";
+
+const required = ["API_BASE_URL", "TOKEN_BEARER", "CURRENT_USER", "API_VERSION"];
+const missing = required.filter(key => !process.env[key]?.trim());
+if (missing.length) {
+  console.error(`Missing build variables: ${missing.join(", ")}. Check .env or .env.dist.`);
+  process.exit(1);
 }
 
-let commonSettings = {
-  logLevel: 'debug',
-  metafile: true,
-  entryPoints: [
-    'src/styles/index.scss',
-    'src/index.js'
-  ],
-  outdir: 'public/assets',
+async function writeIndex(metafile) {
+  function assetUrl(entry) {
+    const file = Object.keys(metafile.outputs).find(path =>
+      metafile.outputs[path].entryPoint === entry
+    );
+    if (!file) throw new Error(`No bundle generated for ${entry}`);
+    return "/" + relative(output, file).split(sep).join("/");
+  }
+
+  const template = await readFile("public/index.template.html", "utf8");
+  const html = template
+    .replace("<!-- CSS_PLACEHOLDER -->", `<link rel="stylesheet" href="${assetUrl(styles)}">`)
+    .replace("<!-- JS_PLACEHOLDER -->", `<script src="${assetUrl(script)}" defer></script>`);
+  await writeFile(`${output}/index.html`, html);
+}
+
+const options = {
+  entryPoints: [styles, script],
+  outdir: `${output}/assets`,
+  entryNames: development ? "[dir]/[name]" : "[name].[hash]",
+  assetNames: "[name].[hash]",
   bundle: true,
-  loader: { 
-    '.js': 'jsx',
+  metafile: true,
+  minify: !development,
+  sourcemap: development && "linked",
+  logLevel: "info",
+  define: {
+    ...Object.fromEntries(required.map(key => [key, JSON.stringify(process.env[key])])),
+    "process.env.NODE_ENV": JSON.stringify(development ? "development" : "production")
+  },
+  loader: {
+    ".js": "jsx",
     ".png": "dataurl",
-    ".woff": "dataurl",
-    ".woff2": "dataurl",
-    ".eot": "dataurl",
-    ".ttf": "dataurl",
-    ".svg": "dataurl",
+    ".woff": "file",
+    ".woff2": "file",
+    ".eot": "file",
+    ".ttf": "file",
+    ".svg": "dataurl"
   },
   plugins: [
     sassPlugin({
       async transform(source) {
-        const { css } = await postcss([autoprefixer]).process(
-          source
-        );
+        const { css } = await postcss([autoprefixer]).process(source, { from: undefined });
         return css;
-      },
-    }),
-    watchPlugin
-  ],
-  define: {
-    'API_BASE_URL': JSON.stringify(process.env.API_BASE_URL),
-    'TOKEN_BEARER': JSON.stringify(process.env.TOKEN_BEARER),
-    'CURRENT_USER': JSON.stringify(process.env.CURRENT_USER),
-    'API_VERSION': JSON.stringify(process.env.API_VERSION)
-  }
-}
-
-let debugSettings = {}
-let productionSettings = {}
-
-if(watch ||  dev) {
-  // override settings here for debugSettings
-  debugSettings = {
-    ...commonSettings,
-    logLevel: "debug",
-    sourcemap: "linked"
-  }
-
-  let debugMode = await esbuild.context(debugSettings)
-  console.log("Watching for changes...");
-
-  // watch and dev
-  if (watch) {
-    console.log("Watching for changes...");
-    debugMode.watch();
-  }
-
-  if(dev) {
-    console.log("Debug Mode with" , debugSettings);
-    await debugMode.rebuild();   // ensure JS + CSS exist
-
-    injectAssets({
-      js: 'assets/index.js',
-      css: 'assets/styles/index.css'
-    });
-    debugMode.serve({
-      host: '0.0.0.0',
-      servedir: 'public',
-      port: port,
-      fallback: 'index.html'
-    });
-  }
-} else {
-  productionSettings = {
-    ...commonSettings,
-    entryNames: '[name].[hash]',
-    assetNames: '[name].[hash]',
-    metafile: true
-  }
-
-  console.log("Building with" , productionSettings);
-
-  esbuild.build(productionSettings).then((result) => {
-    let js, css;
-    for (const [outfile, meta] of Object.entries(result.metafile.outputs)) {
-      if (meta.entryPoint?.endsWith('src/index.js')) {
-        js = outfile.replace('public/', '');
       }
-      if (meta.entryPoint?.endsWith('src/styles/index.scss')) {
-        css = outfile.replace('public/', '');
+    }),
+    {
+      name: "index-html",
+      setup(build) {
+        build.onEnd(async result => {
+          if (!result.errors.length) await writeIndex(result.metafile);
+        });
       }
     }
+  ]
+};
 
-    injectAssets({ js, css });
-    console.log("Deployment build completed.");
-  }).catch((err) => {
-    console.error(err);
-    process.exit(1);
-  });
+async function run() {
+  const port = Number(process.env.PORT ?? 8000);
+  if (dev && (!Number.isInteger(port) || port < 1 || port > 65535)) {
+    throw new Error("PORT must be an integer from 1 to 65535");
+  }
+
+  await mkdir(output, { recursive: true });
+  if (!development) {
+    await rm(`${output}/assets`, { recursive: true, force: true });
+    await esbuild.build(options);
+    return;
+  }
+
+  if (dev) {
+    options.banner = {
+      js: 'new EventSource("/esbuild").addEventListener("change", () => location.reload());'
+    };
+  }
+  const context = await esbuild.context(options);
+  try {
+    await context.watch();
+    if (dev) {
+      await context.serve({
+        host: process.env.HOST || "0.0.0.0",
+        port,
+        servedir: output
+      });
+    }
+  } catch (error) {
+    await context.dispose();
+    throw error;
+  }
 }
 
-function injectAssets({ js, css }) {
-  let html = fs.readFileSync('public/index.template.html', 'utf-8');
-
-  html = html.replace(
-    '<!-- CSS_PLACEHOLDER -->',
-    css ? `<link rel="stylesheet" href="/${css}">` : ''
-  );
-
-  html = html.replace(
-    '<!-- JS_PLACEHOLDER -->',
-    `<script src="/${js}" defer></script>`
-  );
-
-  fs.writeFileSync('public/index.html', html);
-}
+run().catch(error => {
+  if (!error.errors) console.error(error.message);
+  process.exitCode = 1;
+});

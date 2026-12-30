@@ -70,6 +70,7 @@ const PaperShow = () => {
   const loadedContentRef = useRef("");
   const selectedPaperFileRef = useRef(null);
   const lastKnownUpdatedAtRef = useRef(null);
+  const contentRequestRef = useRef(0);
   const savePromiseRef = useRef(null);
   const navigate = useNavigate();
   const { id } = useParams();
@@ -205,6 +206,8 @@ const PaperShow = () => {
   };
 
   const resetEditorState = () => {
+    contentRequestRef.current += 1;
+    setIsContentLoading(false);
     setEditorValue("");
     setLoadedContent("");
     setLastKnownUpdatedAt(null);
@@ -338,10 +341,12 @@ const PaperShow = () => {
   const loadPaperFileContent = (paperFile) => {
     setSelectedPaperFile(paperFile);
     resetEditorState();
+    const requestId = contentRequestRef.current;
     setIsContentLoading(true);
 
     PaperService.fetchPaperFileContent(id, paperFile.id)
       .then((response) => {
+        if (requestId !== contentRequestRef.current) return;
         const payload = response.data;
         setSelectedPaperFile(payload.file);
         setIsSelectedFileEditable(payload.editable);
@@ -352,6 +357,7 @@ const PaperShow = () => {
         setContentErrorMessage(payload.editable ? "" : payload.message || "This file type cannot be edited.");
       })
       .catch((error) => {
+        if (requestId !== contentRequestRef.current) return;
         if (handleAuthError(error)) {
           return;
         }
@@ -359,7 +365,7 @@ const PaperShow = () => {
         setContentErrorMessage(error.response?.data?.message || "Unable to load file content.");
       })
       .finally(() => {
-        setIsContentLoading(false);
+        if (requestId === contentRequestRef.current) setIsContentLoading(false);
       });
   };
 
@@ -405,6 +411,10 @@ const PaperShow = () => {
     })
       .then((response) => {
         const savedFile = response.data.file;
+        if (selectedPaperFileRef.current?.id !== savedFile.id) return false;
+        // A queued save can resume before React runs effects for this response.
+        loadedContentRef.current = contentToSave;
+        lastKnownUpdatedAtRef.current = savedFile.updated_at;
         setSelectedPaperFile(savedFile);
         setLoadedContent(contentToSave);
         setLastKnownUpdatedAt(savedFile?.updated_at || null);
@@ -527,7 +537,8 @@ const PaperShow = () => {
   };
 
   const reloadSelectedFile = () => {
-    if (selectedPaperFile) {
+    if (isSaving || !selectedPaperFile) return;
+    if (!hasUnsavedChanges || window.confirm("Discard your unsaved changes and reload this file?")) {
       loadPaperFileContent(selectedPaperFile);
     }
   };
@@ -613,7 +624,7 @@ const PaperShow = () => {
     uploadFiles(files, { preserveRelativePath: true });
   };
 
-  const createFile = ({ filename, destinationPath }) => {
+  const createFile = async ({ filename, destinationPath }) => {
     const cleanFilename = String(filename || "").trim();
     if (!cleanFilename) {
       setCreateFileErrorMessage("File name is required.");
@@ -627,6 +638,12 @@ const PaperShow = () => {
 
     setIsCreatingFile(true);
     setCreateFileErrorMessage("");
+
+    if ((hasUnsavedChanges || isSaving) && !await saveSelectedFile({ showSuccess: false })) {
+      setCreateFileErrorMessage("Save the current file before creating a new one.");
+      setIsCreatingFile(false);
+      return;
+    }
 
     PaperService.uploadPaperFile(id, file, { path: projectPath })
       .then(async (response) => {
@@ -705,7 +722,7 @@ const PaperShow = () => {
 
     PaperService.deletePaperFile(id, paperFile.id)
       .then(() => {
-        if (selectedPaperFile?.id === paperFile.id) {
+        if (selectedPaperFileRef.current?.id === paperFile.id) {
           setSelectedPaperFile(null);
           resetEditorState();
         }
@@ -749,7 +766,7 @@ const PaperShow = () => {
 
     PaperService.deletePaperFolder(id, folderToDelete.path)
       .then(() => {
-        if (selectedPaperFile?.path === folderToDelete.path || selectedPaperFile?.path?.startsWith(`${folderToDelete.path}/`)) {
+        if (selectedPaperFileRef.current?.path === folderToDelete.path || selectedPaperFileRef.current?.path?.startsWith(`${folderToDelete.path}/`)) {
           setSelectedPaperFile(null);
           resetEditorState();
         }

@@ -515,51 +515,49 @@ const ConfigPanel = ({ notebook, navigate }) => {
         </div>
         <div className="col-12 col-lg-6">
           <div className="talalm-detail-block">
-            <div className="talalm-label mb-1">Code</div>
-            <div className="talalm-detail-value">{renderValue(notebook.connector?.code)}</div>
+            <div className="talalm-label mb-1">Retrieval readiness</div>
+            <div className="talalm-detail-value"><span className={`badge ${notebook.embedding_readiness === "ready" ? "text-bg-success" : "text-bg-warning"}`}>{notebook.embedding_readiness}</span></div>
           </div>
         </div>
         <div className="col-12 col-lg-6">
           <div className="talalm-detail-block">
-            <div className="talalm-label mb-1">Name</div>
-            <div className="talalm-detail-value">{renderValue(notebook.connector?.name)}</div>
+            <div className="talalm-label mb-1">Generation model</div>
+            <div className="talalm-detail-value">{renderValue(notebook.model_settings?.generation?.name)}</div>
           </div>
         </div>
         <div className="col-12 col-lg-6">
           <div className="talalm-detail-block">
             <div className="talalm-label mb-1">Embedding Name</div>
-            <div className="talalm-detail-value">{renderValue(notebook.connector?.embedding_name)}</div>
+            <div className="talalm-detail-value">{renderValue(notebook.model_settings?.embedding?.name)}</div>
           </div>
         </div>
         <div className="col-12">
           <div className="talalm-detail-block">
-            <div className="talalm-label mb-1">Local File Path</div>
-            <div className="talalm-detail-value text-break">{renderValue(notebook.connector?.local_file_path)}</div>
+            <div className="talalm-label mb-1">Context window</div>
+            <div className="talalm-detail-value">{renderValue(notebook.model_settings?.generation?.limits?.context_window_tokens)} tokens</div>
           </div>
         </div>
         <div className="col-12">
           <div className="talalm-detail-block">
-            <div className="talalm-label mb-1">Embedding Local File Path</div>
-            <div className="talalm-detail-value text-break">{renderValue(notebook.connector?.embedding_local_file_path)}</div>
+            <div className="talalm-label mb-1">Embedding dimensions</div>
+            <div className="talalm-detail-value">{renderValue(notebook.model_settings?.embedding?.dimensions)}</div>
           </div>
         </div>
         <div className="col-12">
           <div className="talalm-detail-block">
-            <div className="talalm-label mb-1">Data</div>
-            <pre className="talalm-json-block"><code>{JSON.stringify(notebook.connector?.data || {}, null, 2)}</code></pre>
+            <p className="mb-0">Models are shared across all notebooks and paper assistants. An administrator can change them in Settings.</p>
           </div>
         </div>
         <div className="col-12">
           <button
             className="btn btn-primary d-inline-flex align-items-center gap-2"
-            disabled={!notebook.connector?.id}
             onClick={() => {
-              navigate(`/connectors/${notebook.connector.id}`);
+              navigate("/settings");
             }}
             type="button"
           >
             <FontAwesomeIcon icon={faPlug} />
-            <span>Go to Connector</span>
+            <span>Model Settings</span>
           </button>
         </div>
       </div>

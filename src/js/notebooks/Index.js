@@ -9,7 +9,6 @@ import PageHeader from "../commons/PageHeader";
 import Pagination from "../Pagination";
 import { getInputClassName, renderInputErrors, statusToLabel } from "../helpers/AppHelper";
 import { destroySession } from "../services/AuthService";
-import ConnectorService from "../services/ConnectorService";
 import NotebookService from "../services/NotebookService";
 
 const NOTEBOOK_STATUSES = [
@@ -26,13 +25,11 @@ const emptyFilters = {
 };
 
 const emptyNotebookForm = {
-  title: "",
-  connector_id: ""
+  title: ""
 };
 
 const NotebooksIndex = () => {
   const [notebooks, setNotebooks] = useState([]);
-  const [connectors, setConnectors] = useState([]);
   const [filters, setFilters] = useState(emptyFilters);
   const [appliedFilters, setAppliedFilters] = useState(emptyFilters);
   const [notebookForm, setNotebookForm] = useState(emptyNotebookForm);
@@ -40,7 +37,6 @@ const NotebooksIndex = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
-  const [isConnectorsLoading, setIsConnectorsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [showNewNotebookModal, setShowNewNotebookModal] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
@@ -80,33 +76,6 @@ const NotebooksIndex = () => {
       })
       .finally(() => {
         setIsLoading(false);
-      });
-  };
-
-  const loadConnectors = () => {
-    setIsConnectorsLoading(true);
-    setModalErrorMessage("");
-
-    ConnectorService.fetchConnectors()
-      .then((response) => {
-        const records = response.data.records || [];
-        setConnectors(records);
-        setNotebookForm((currentValues) => {
-          return {
-            ...currentValues,
-            connector_id: currentValues.connector_id || records[0]?.id || ""
-          };
-        });
-      })
-      .catch((error) => {
-        if (handleAuthError(error)) {
-          return;
-        }
-
-        setModalErrorMessage(error.response?.data?.message || "Unable to load connectors.");
-      })
-      .finally(() => {
-        setIsConnectorsLoading(false);
       });
   };
 
@@ -156,7 +125,6 @@ const NotebooksIndex = () => {
     setFormErrors({});
     setModalErrorMessage("");
     setShowNewNotebookModal(true);
-    loadConnectors();
   };
 
   const closeNewNotebookModal = () => {
@@ -177,8 +145,7 @@ const NotebooksIndex = () => {
     setModalErrorMessage("");
 
     NotebookService.createNotebook({
-      title: notebookForm.title,
-      connector_id: notebookForm.connector_id
+      title: notebookForm.title
     })
       .then((response) => {
         setShowNewNotebookModal(false);
@@ -349,9 +316,7 @@ const NotebooksIndex = () => {
             <Modal.Title>New Notebook</Modal.Title>
           </Modal.Header>
           <Modal.Body>
-            {isConnectorsLoading ? (
-              <Loader />
-            ) : (
+            {(
               <div className="row g-3">
                 {modalErrorMessage ? (
                   <div className="col-12">
@@ -377,30 +342,7 @@ const NotebooksIndex = () => {
                 </div>
 
                 <div className="col-12">
-                  <label className="form-label" htmlFor="notebook-connector">
-                    Connector
-                  </label>
-                  <select
-                    className={`form-select ${formErrors.connector_id?.length > 0 ? "is-invalid" : ""}`}
-                    disabled={isSaving || connectors.length === 0}
-                    id="notebook-connector"
-                    name="connector_id"
-                    onChange={handleNotebookFormChange}
-                    value={notebookForm.connector_id}
-                  >
-                    {connectors.length > 0 ? (
-                      connectors.map((connector) => {
-                        return (
-                          <option key={connector.id} value={connector.id}>
-                            {connector.name}
-                          </option>
-                        );
-                      })
-                    ) : (
-                      <option value="">No connectors available</option>
-                    )}
-                  </select>
-                  {renderInputErrors(formErrors, "connector_id")}
+                  <p className="text-muted mb-0">This notebook uses the global models configured in Settings.</p>
                 </div>
 
               </div>
@@ -409,7 +351,7 @@ const NotebooksIndex = () => {
           <Modal.Footer>
             <Button
               className="d-inline-flex align-items-center gap-2"
-              disabled={isSaving || isConnectorsLoading || connectors.length === 0}
+              disabled={isSaving}
               type="submit"
               variant="primary"
             >

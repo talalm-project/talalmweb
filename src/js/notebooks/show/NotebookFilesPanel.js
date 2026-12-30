@@ -102,7 +102,7 @@ const NotebookFilesPanel = ({
                   </div>
                 ) : null}
 
-                {!filesErrorMessage && notebookFiles.map((notebookFile) => {
+                {notebookFiles.map((notebookFile) => {
                   return (
                     <div className="talalm-notebook-file" key={notebookFile.id}>
                       <div className="d-flex align-items-start justify-content-between gap-2">
@@ -145,7 +145,7 @@ const NotebookFilesPanel = ({
                             title={
                               DELETABLE_NOTEBOOK_FILE_STATUSES.includes(notebookFile.status)
                                 ? "Delete file"
-                                : "Only pending or active files can be deleted"
+                                : "Wait for processing to finish before deleting"
                             }
                             type="button"
                           >
@@ -157,6 +157,9 @@ const NotebookFilesPanel = ({
                         {formatByteSize(notebookFile.byte_size)}
                         {notebookFile.content_type ? ` · ${notebookFile.content_type}` : ""}
                       </div>
+                      {notebookFile.status === "failed" && notebookFile.error_message && (
+                        <div className="small text-danger text-break mt-1">{notebookFile.error_message}</div>
+                      )}
                       {manualRetrieval && notebookFile.status !== "failed" ? (
                         <div className="form-check form-switch talalm-notebook-file-context-toggle">
                           <input

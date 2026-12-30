@@ -6,20 +6,17 @@ import TopNavigation from "./TopNavigation";
 import {
   Navigate,
   Routes,
+  useParams,
   Route
 } from "react-router-dom";
 
 import Dashboard from "./Dashboard";
 import Doctor from "./Doctor";
-import LocalModelsIndex from "./LocalModelsIndex";
 import NotebooksIndex from "./notebooks/Index";
 import NotebooksShow from "./notebooks/Show";
 import PapersIndex from "./papers/Index";
 import PaperShow from "./papers/Show";
 import Settings from "./Settings";
-import ConnectorsForm from "./connectors/Form";
-import ConnectorsIndex from "./connectors/Index";
-import ConnectorsShow from "./connectors/Show";
 import UsersIndex from "./users/Index";
 import UsersShow from "./users/Show";
 import UsersForm from "./users/Form";
@@ -54,6 +51,12 @@ const PublicApp = () => {
       />
     </Routes>
   );
+};
+
+// Remount when navigating directly between records so drafts and pending replies stay scoped.
+const RecordPage = ({ component: Component }) => {
+  const { id } = useParams();
+  return <Component key={id} />;
 };
 
 const AdminRoute = ({ children }) => {
@@ -95,19 +98,19 @@ const AuthenticatedApp = ({ theme, onToggleTheme }) => {
             />
             <Route
               path="/connectors"
-              element={<ConnectorsIndex />}
+              element={<Navigate to="/settings" replace />}
             />
             <Route
               path="/connectors/new"
-              element={<ConnectorsForm />}
+              element={<Navigate to="/settings" replace />}
             />
             <Route
               path="/connectors/:id/edit"
-              element={<ConnectorsForm />}
+              element={<Navigate to="/settings" replace />}
             />
             <Route
               path="/connectors/:id"
-              element={<ConnectorsShow />}
+              element={<Navigate to="/settings" replace />}
             />
             <Route
               path="/notebooks"
@@ -115,7 +118,7 @@ const AuthenticatedApp = ({ theme, onToggleTheme }) => {
             />
             <Route
               path="/notebooks/:id"
-              element={<NotebooksShow />}
+              element={<RecordPage component={NotebooksShow} />}
             />
             <Route
               path="/papers"
@@ -123,7 +126,7 @@ const AuthenticatedApp = ({ theme, onToggleTheme }) => {
             />
             <Route
               path="/papers/:id"
-              element={<PaperShow />}
+              element={<RecordPage component={PaperShow} />}
             />
             <Route
               path="/doctor"
@@ -137,7 +140,7 @@ const AuthenticatedApp = ({ theme, onToggleTheme }) => {
               path="/local-models"
               element={(
                 <AdminRoute>
-                  <LocalModelsIndex />
+                  <Navigate to="/settings" replace />
                 </AdminRoute>
               )}
             />

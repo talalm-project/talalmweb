@@ -7,6 +7,7 @@ import {
   faShieldHalved
 } from "@fortawesome/free-solid-svg-icons";
 import AdminContent from "./commons/AdminContent";
+import ModelSettingsPanel from "./ModelSettingsPanel";
 import PageHeader from "./commons/PageHeader";
 import { getInputClassName, renderInputErrors } from "./helpers/AppHelper";
 import { changePassword, destroySession } from "./services/AuthService";
@@ -47,6 +48,7 @@ const Settings = () => {
       />
 
       <div className="row g-3">
+        <div className="col-12"><ModelSettingsPanel /></div>
         <div className="col-12">
           <AdminContent
             title={(
